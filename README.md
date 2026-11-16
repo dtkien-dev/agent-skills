@@ -37,6 +37,7 @@ Python 3 and a local Kiro Crew install with `kirocrew` on `PATH`.
 | --- | --- |
 | [codex-review](kiro/codex-review/SKILL.md) | An independent Codex CLI review tracked inside a discuss, plan, or execute bundle |
 | [data-debug](kiro/data-debug/SKILL.md) | Read-only inspection of Oracle, PostgreSQL, MySQL, MongoDB, Redis, SQL Server, or Kafka through the bundled Java CLI |
+| [deliver-jira-change](kiro/deliver-jira-change/SKILL.md) | Taking one Jira Subtask from verification through plan, implementation, GitLab MR, and developer-performed merge |
 | [discuss](kiro/discuss/SKILL.md) | **Deprecated, will be removed; use `plan`.** Persistent discussion workflow backed by a Markdown record bundle |
 | [plan](kiro/plan/SKILL.md) | Plan-first workflow producing an approvable Markdown plan bundle |
 | [execute](kiro/execute/SKILL.md) | Executing and tracking evidence for an approved plan or discussion bundle |
@@ -57,6 +58,7 @@ the discuss, plan, and execute mode rules. See its
 | Skill | Use it for |
 | --- | --- |
 | [data-debug](claude/data-debug/SKILL.md) | Read-only inspection of Oracle, PostgreSQL, MySQL, MongoDB, Redis, SQL Server, or Kafka through the bundled Java CLI |
+| [deliver-jira-change](claude/deliver-jira-change/SKILL.md) | Taking one Jira Subtask from verification through plan, implementation, GitLab MR, and developer-performed merge |
 | [discuss](claude/discuss/SKILL.md) | **Deprecated, will be removed; use `plan`.** Persistent discussion workflow backed by a Markdown record bundle |
 | [plan](claude/plan/SKILL.md) | Plan-first workflow producing an approvable Markdown plan bundle |
 | [execute](claude/execute/SKILL.md) | Executing and tracking evidence for an approved plan or discussion bundle |

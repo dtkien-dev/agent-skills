@@ -1,6 +1,6 @@
 # Discuss Actions and Baseline Reference
 
-Read this reference completely before baseline analysis of an existing mechanism, any scoped mutation, or combining discuss with another skill.
+Read this reference completely before baseline analysis of an existing mechanism, any scoped mutation, or combining discuss with another skill. Apply the entrypoint's `Question Style` and `Interactive Question Routing` to every user question here: route clarification, preference, and permission questions through the `AskUserQuestion` tool, never as prose the user has to answer by typing.
 
 ## Scoped Action Authorization
 
@@ -13,42 +13,43 @@ Treat automatic tracker path selection, collision handling, missing directory cr
 - Keep authorization limited to the requested task and its completion. Do not treat it as blanket or permanent permission.
 - Do not expand the scope to unrelated files, systems, people, or follow-up work.
 - Ask before proceeding when the permission boundary is materially ambiguous or the action is destructive or irreversible and that consequence was not clearly authorized.
-- Continue to follow all higher-priority safety, approval, and tool constraints.
+- Continue to follow all higher-priority safety, approval, and tool constraints — including this agent's safety guardrails, the git-push and destructive-command restrictions, and any per-turn approval prompts.
 - Record the authorized scope and results in `actions.md`, with durable evidence in `evidence.md` when needed.
 
-Examples of mutations that may be authorized without leaving the mode include editing non-code documents, creating requested artifacts, changing Figma content, updating tickets or issues, sending a requested message, or modifying a specifically named external resource.
+Examples of mutations that may be authorized without leaving the mode include editing non-code documents, creating requested artifacts, changing Figma content, updating tickets or issues (e.g. via `interact-with-git-platform`/Jira tools), sending a requested message through an available connector, or modifying a specifically named external resource.
 
-## Absolute Source-Code Mutation Ban
+## Source-Code Approval and Execute Handoff
 
-Source-code mutation is absolutely prohibited while `discuss` is active. There is no confirmation, disclosure, or bounded-excursion path that permits it. Treat application or library code, tests, executable scripts, migrations, configuration consumed by code, and generated code as source code. If it is unclear whether a target counts as source code, treat it as source code and do not mutate it.
+Do not create, edit, delete, move, rename, format, generate, or otherwise mutate source code while discuss is active. Application or library code, tests, executable scripts, migrations, and generated code all count as source code. There is no temporary source-code exception within discuss, including through another skill, an `Agent` subagent, or any other delegated work.
 
-When the user asks to create, edit, delete, move, rename, format, generate, or otherwise change source code:
+When the requested outcome requires source-code changes:
 
-1. Do not start the change and do not partially apply it. Never lift this restriction, even when the request is explicit, urgent, repeated, small, or already scoped to named files.
-2. State plainly that discuss does not modify source code, and record the requested outcome, expected touchpoints, and `Action status: Blocked by discuss source-code ban` in the tracker.
-3. Provide the analysis, options, diff sketch, pseudocode, or implementation plan instead, without applying it.
-4. Apply `Settled Discussion Transition Gate` and ask through `AskUserQuestion` whether the user wants `/plan` or `/execute` to carry out the change.
-5. Keep discuss active until that transition is chosen and its exit state is persisted. Only `/plan` or `/execute`, after discuss has durably exited, may mutate source code.
+1. Establish the read-only baseline and resolve blocking design questions under `Immediate Decision Gate`. Prepare a concrete, reviewable execution plan in the active bundle, including expected source paths, preservation criteria, verification, and Git/external effects. Record unknown touchpoints honestly; do not implement a prototype to prepare approval.
+2. Disclose the source-code impact and ask explicitly whether the user permits switching to `/execute` and implementing that plan. Route that permission question through the interactive mechanism under the entrypoint's `Interactive Question Routing`, then stop and wait. A request such as "migrate it", "implement it", "fix it", "start coding", selecting architecture options, or approving a design does not replace this permission question. Do not infer approval from silence, a dismissed question, or an unanswered prose question.
+3. Persist the affirmative answer, approved scope, plan, and transition intent in the same bundle. A clear affirmative answer to this combined permission question authorizes both the `/execute` transition and bounded implementation; the user need not type the skill name or approve again. If declined, remain in discuss without source mutation. If the answer is ambiguous, clarify before proceeding.
+4. Apply `Direct Execute Handoff` in `references/tracker.md`: validate readiness, persist and verify discuss exit and execute-ready metadata on the exact bundle, then load the `execute` skill and follow its `Active-Session Handoff`. Never create a duplicate plan bundle or edit source before execute has adopted the record. If readiness or persistence fails, remain in discuss and record the blocker.
+5. Implementation and verification belong to execute. Completion does not automatically return to discuss. Approval covers only the presented scope; preserve explicit restrictions on commits, pushes, deployments, and external effects, and keep this agent's own git-push and destructive-command floor rules in force.
 
-Read-only inspection of source code remains allowed under the rules below.
+If a target may count as source code, treat it as source code and follow this gate. Read-only inspection and workflow-record housekeeping remain allowed.
 
 ## Existing Behavior and Regression Safety
 
 When the discussion concerns changing, replacing, removing, or refactoring an existing mechanism, establish a read-only behavioral baseline before recommending a direction or implementation plan. This analysis does not authorize source-code mutation.
 
-- Inspect the relevant implementation, exports, callers, consumers, routes, schemas, data flows, configs, tests, logs, and docs as needed to understand the current behavior. Keep the inspection proportionate to the requested change.
+- Inspect the relevant implementation, exports, callers, consumers, routes, schemas, data flows, configs, tests, logs, and docs as needed to understand the current behavior. Use the Grep and Glob tools (or an `Explore` subagent) for this rather than ad hoc shell scanning. Keep the inspection proportionate to the requested change.
 - Record what is observed to work now and the evidence supporting it. Distinguish verified behavior from inference, user-reported behavior, and unknowns; never present an unverified assumption as an established baseline.
 - Identify behaviors, invariants, interfaces, data contracts, error handling, UX expectations, and backward-compatibility requirements that must remain stable unless the user explicitly chooses to change them.
 - Map likely touchpoints and regression risks. Separate intentional behavior changes from accidental regressions and call out downstream consumers that could break.
 - Identify existing checks that demonstrate the baseline, including tests, type checks, runtime probes, screenshots, logs, or manual reproduction. Use only checks guaranteed not to mutate source or external state; if a useful baseline check cannot be run safely, record the gap and the evidence still needed.
 - Include preservation acceptance criteria, targeted regression checks, and rollback or recovery considerations in any recommended plan.
-- If the available context is insufficient to establish a material part of the baseline, label it as unknown and resolve it through safe inspection or a focused user question before recommending a potentially breaking change. When resolution requires a material user-owned decision, apply `Immediate Decision Gate` instead of continuing the baseline analysis.
+- If the available context is insufficient to establish a material part of the baseline, label it as unknown and resolve it through safe inspection or a focused user question routed under `Interactive Question Routing` before recommending a potentially breaking change. When resolution requires a material user-owned decision, apply `Immediate Decision Gate` instead of continuing the baseline analysis.
+- For a genuinely wide baseline sweep (many files, log dumps, broad searches) that would flood this session's context, delegate the sweep to an `Explore` or `general-purpose` subagent through the `Agent` tool (subagent reports are not visible to the user, so relay what matters) and fold the distilled findings back into `context.md`. Do not spawn a single subagent merely to run the whole discussion for you.
 
 ## Allowed Work
 
 - Discuss ideas, architecture, tradeoffs, risks, bugs, learning paths, or plans.
 - Explain existing context using information available in the conversation or established through permitted read-only inspection.
-- Ask clarifying questions and help the user decide what to do next.
+- Ask clarifying questions through the interactive mechanism under `Interactive Question Routing` and help the user decide what to do next.
 - Provide non-applied examples, pseudocode, checklists, review rubrics, or implementation plans.
 - Use read-only inspection when the user explicitly asks to inspect local or external context and the tool action is guaranteed not to mutate state.
 - Use the minimal read-only inspection needed to establish existing behavior and regression safety when the requested discussion concerns changing an existing mechanism.
@@ -57,29 +58,30 @@ When the discussion concerns changing, replacing, removing, or refactoring an ex
 - Read and adopt an existing tracker only when the user explicitly requests cross-session continuation; otherwise treat a supplied tracker as read-only context for the new bundle.
 - Create missing parent directories for the tracker and maintain its repository `.gitignore` rule as built-in tracker housekeeping.
 - Perform an explicitly authorized non-source-code mutation within the granted scope while keeping the mode active.
-- Read source code without modifying it, and describe an unapplied change as analysis, diff sketch, pseudocode, or plan.
+- Prepare a source-code proposal, request explicit execute-and-implement permission, and hand the approved exact bundle to execute under `Source-Code Approval and Execute Handoff`.
 
 ## Prohibited Work
 
 Do not perform:
 
-- Any source-code mutation, for any reason, under any instruction, while discuss is active.
+- Any source-code mutation while discuss is active, even when the initial request explicitly asks for implementation.
 - Any mutation beyond the record bundle, its missing parent directories, and its repository `.gitignore` rule unless the user has clearly authorized it.
 - Any action outside or materially beyond the authorized scope.
 - Unrequested cleanup, refactoring, collateral changes, or speculative follow-up work.
 - Treating permission for one mutation as permission for later or unrelated mutations.
 - Treating discussion, analysis, a hypothetical request, or approval of a plan as authorization to apply it unless the user clearly asks for the change to be made.
+- `git push` to a protected branch, any destructive command, or reading a credential file — these remain refused by this agent's floor rules regardless of any scope granted inside discuss.
 
-If the user clearly requests an in-scope non-source-code mutation, perform it without requiring a mode transition. If the requested task requires source-code mutation, apply `Absolute Source-Code Mutation Ban`: refuse the mutation, record it, and route the user to `/plan` or `/execute`. Never require or infer a durable discuss exit merely to perform a bounded non-source-code action.
+If the user clearly requests an in-scope non-source-code mutation, perform it without requiring a mode transition. If the requested task requires source-code mutation, apply `Source-Code Approval and Execute Handoff`; implementation starts only after approval and a durable transition to execute. Non-source-code actions do not require a mode transition.
 
 ## Tool Discipline
 
 Prefer answering from conversation context. Use read-only tools only when the user requests inspection, when they are necessary to establish existing behavior and regression safety for a requested change, or when they are necessary for tracker housekeeping. Confirm that the tools will not change source code, local runtime state, or external state.
 
-Avoid commands or tools with side effects unless they maintain tracker housekeeping or are necessary for an action authorized under `Scoped Action Authorization`. Before using a mutating tool, verify that its target and effect fit the granted scope and touch no source code. If source-code impact is possible, do not run it; disclose the impact and route the change to `/plan` or `/execute`.
+Avoid commands or tools with side effects unless they maintain tracker housekeeping or are necessary for an action authorized under `Scoped Action Authorization`. Before using a mutating tool, verify that its target and effect fit the granted scope. If source-code impact is possible, do not run it in discuss; apply `Source-Code Approval and Execute Handoff` first. A tool call that this agent's runtime would itself flag as medium/high-risk (installing dependencies, modifying config, anything production-facing) still needs the disclosure called for in the safety guardrails even when scope is otherwise authorized.
 
 ## Combining With Other Skills
 
-This skill is a hard overlay on top of all other skills. Other skill instructions remain useful for teaching style, review structure, or reasoning process. Their mutation instructions are suspended unless the mutation maintains tracker housekeeping or the user authorizes a non-source-code action under `Scoped Action Authorization`. A coding skill loaded during discuss informs analysis only; it never authorizes a source-code edit. A direct `/execute` invocation uses `Direct Execute Handoff`: `/execute` must not mutate source code until the tracker is durably marked ready and discuss is exited.
+This skill is a hard overlay on top of all other skills. Other skill instructions remain useful for teaching style, review structure, or reasoning process. Their mutation instructions are suspended unless they maintain tracker housekeeping or perform an authorized non-source-code action under `Scoped Action Authorization`. Loading a coding skill (`surgical-coding`, `code-review`, a language-specific skill) never grants source-code permission while discuss is active, and neither does delegating through the `Agent` tool. An approved source-code proposal uses `Direct Execute Handoff`: execute must not mutate source until permission is recorded, the tracker is durably marked ready, discuss is exited, and execute intake succeeds.
 
-When combined with `$teach-for-understanding`, teach incrementally and verify understanding in chat. Put learning checkpoints in the Markdown tracker instead of creating or updating a separate `understanding-checklist.md`.
+When combined with `teach-for-understanding`, teach incrementally and route comprehension questions through `Interactive Question Routing`; do not inherit prose-question instructions from the companion skill. Put learning checkpoints in the Markdown tracker instead of creating or updating a separate `understanding-checklist.md`.

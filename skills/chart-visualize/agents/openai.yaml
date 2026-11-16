@@ -1,0 +1,7 @@
+interface:
+  display_name: "Chart Visualize"
+  short_description: "Mermaid diagrams rendered to PNG/SVG/PDF with Mermaid CLI"
+  default_prompt: "Use $chart-visualize to draw this as a Mermaid diagram and render it to PNG."
+
+policy:
+  allow_implicit_invocation: true

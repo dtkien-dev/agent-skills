@@ -8,7 +8,7 @@ Behavior preservation verifies proposed transformations; it is not an independen
 - `NEEDS_DECISION`: the improvement is credible, but intended behavior, ownership, compatibility, or a tradeoff cannot be determined from available evidence.
 - `REJECTED`: the proposal is not simpler in net terms, duplicates intentional behavior, violates an invariant, expands scope, or rests on a false premise.
 
-Only `VERIFIED` proposals are safe to apply automatically. A small diff is not sufficient evidence. Resolve cheap uncertainty through focused callers, tests, types, configuration, history, or documentation; ask the user when the missing fact is an intent decision.
+Only `VERIFIED` proposals are safe to apply automatically, except that a `NEEDS_DECISION` proposal may be resolved and applied without asking when `kiro-simplify` is invoked from `kiro-execute` and a behavior-preserving choice exists, as defined in `SKILL.md` — Reconcile and Verify Proposals. A small diff is not sufficient evidence. Resolve cheap uncertainty through focused callers, tests, types, configuration, history, or documentation; ask the user when the missing fact is an intent decision that cannot be resolved by preserving current behavior.
 
 ## Build the Equivalence Case
 

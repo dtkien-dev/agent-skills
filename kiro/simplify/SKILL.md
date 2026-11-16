@@ -1,6 +1,6 @@
 ---
 name: kiro-simplify
-description: Simplify recently changed code while preserving behavior. Use when the user asks to simplify, clean up, refactor, deduplicate, reduce state or indirection, improve reuse, or make frontend, backend, shared, infrastructure, or test code clearer and smaller in conceptual surface. Kiro port of the Codex `simplify` skill.
+description: Simplify RECENTLY CHANGED code (the current diff, branch or just-finished change) while preserving behavior, with domain-aware review passes (parallel when the scope justifies it) for reuse, behavior preservation, quality, and efficiency, then apply focused fixes. Use when the user asks to simplify, clean up, deduplicate, reduce state or indirection, or make their change smaller/clearer before commit or review, including frontend, backend, shared, infrastructure, or test code. Not for refactoring an existing named class, component or module that is not part of the current change - use surgical-coding for that. Kiro port of the Codex `simplify` skill.
 metadata:
   short-description: Simplify changed code without behavior drift
 ---
@@ -69,7 +69,21 @@ Pool all candidates after every angle finishes. Merge only candidates with the s
 7. demonstrated hot-path or resource cost;
 8. line-count reduction.
 
-Verify each proposed transformation with `behavior-preservation.md` and classify it as `VERIFIED`, `NEEDS_DECISION`, or `REJECTED`. Apply only `VERIFIED` proposals. Resolve missing repository evidence when cheap; ask the user (via `ask_question` on a dashboard session, ending the turn, or the numbered fallback plus a trailing `[OPTIONS: ...]` line otherwise) before applying a `NEEDS_DECISION` proposal whose intended behavior or tradeoff cannot be inferred. Drop `REJECTED` proposals without editing.
+Verify each proposed transformation with `behavior-preservation.md` and classify it as `VERIFIED`, `NEEDS_DECISION`, or `REJECTED`. Apply `VERIFIED` proposals. Resolve missing repository evidence when cheap, then handle each remaining `NEEDS_DECISION` proposal as described below. Drop `REJECTED` proposals without editing.
+
+- **Invoked from `kiro-execute`:** resolve a `NEEDS_DECISION` proposal yourself whenever a behavior-preserving choice exists. Pick the option that keeps current observable behavior, public contracts, and security posture within the approved execution scope, confirm it with the narrowest meaningful check, apply it, and record the chosen option and its rationale in the execution bundle. If the check fails, undo that unit and treat the proposal as unresolved. Ask the user under `Question Routing` only for a proposal you cannot resolve this way, such as one whose improvement requires changing observable behavior, a public contract, or security, authorization, or data-ownership semantics.
+- **Otherwise:** ask the user under `Question Routing` before applying a `NEEDS_DECISION` proposal whose intended behavior or tradeoff cannot be inferred.
+
+## Question Routing
+
+Every question this skill puts to the user carries concrete options and is routed through the interactive selection mechanism of the active Kiro surface. Never hand the user a decision as prose they have to answer by typing.
+
+- **Kiro Crew dashboard session:** call `ask_question` with exactly one question and 2-4 options, marking the recommended one in its `description`, then **end the turn in the same step**. The tool is non-blocking: the selection arrives as the user's next message, never as the tool's result. Do not also print the question or its option list as chat text.
+- **Kiro IDE or Kiro CLI (`kiro-cli` runtime):** raise the runtime's own `AskUserQuestion` card with the same one-question, 2-4-option shape. That card is blocking, so continue in the same turn when the selection returns instead of ending the turn first. If the turn already ended when the user answers, treat the answer as an ordinary next message.
+- **A Kiro surface offering neither tool:** put the choices in one trailing `[OPTIONS: A | B | C]` line as the very last line of the message, with nothing after it. Write each label in the user's voice and self-contained, because the label is sent verbatim as the user's next message.
+- **Plain numbered prose is a last resort, not a style choice.** Use it only when an interactive call is denied, errors as unavailable, or the surface renders no options at all. State that the interactive question was unavailable and give each option its own consecutively numbered line.
+
+Ask one `NEEDS_DECISION` question at a time, the one blocking the earliest proposal. A dismissed, unanswered, or ambiguous answer is not approval: leave that proposal unapplied and report it as a skipped decision. When invoked from a workflow with a record bundle, such as `kiro-execute`, write the question, its numbered options, and the user's exact selection into that bundle so a resumed session does not depend on the surface's card history.
 
 ## Apply and Finish
 

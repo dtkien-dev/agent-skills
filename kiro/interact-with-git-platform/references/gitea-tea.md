@@ -1,5 +1,7 @@
 # Gitea CLI (`tea`)
 
+> `tea` is archived; its successor is `gt` (gitea-cli, <https://gitea.com/gitea/cli>). Prefer [gitea-gt.md](gitea-gt.md) when `gt` is installed and use this reference only when falling back to `tea`.
+
 Read this reference only for Gitea operations through `tea`. Client and server capabilities can differ across installations, so discover the client surface from local help and verify server behavior with read-only requests. Use the official Tea project page at <https://about.gitea.com/products/tea/> and the maintained source at <https://gitea.com/gitea/tea> when an advertised capability needs clarification. Version output is diagnostic metadata, not a compatibility gate.
 
 ## Resolve login, instance, and repository context

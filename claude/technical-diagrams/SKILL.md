@@ -1,18 +1,35 @@
 ---
 name: technical-diagrams
-description: Create polished, validated architecture, workflow, sequence, data-flow, and lifecycle/state diagrams as explorable standalone HTML with inline SVG, dark/light themes, optional trace motion, and PNG/JPEG/WebP/SVG/WebM export. Accept plain-language requirements or pasted Mermaid flowchart, sequenceDiagram, and stateDiagram input; inspect repository evidence when the diagram must reflect real code. Use when the user asks to visualize system architecture, infrastructure, cloud/security/network topology, technical workflows, API call sequences, request lifecycles, data pipelines, ETL/ELT, data lineage, state machines, or to convert/beautify Mermaid.
+description: DEPRECATED - prefer chart-visualize (Mermaid rendered to PNG/SVG/PDF); use this only when interactive HTML, trace motion, or WebM export is explicitly required. Create polished, validated architecture, workflow, sequence, data-flow, and lifecycle/state diagrams as explorable standalone HTML with inline SVG, dark/light themes, optional trace motion, and PNG/JPEG/WebP/SVG/WebM export. Accept plain-language requirements or pasted Mermaid flowchart, sequenceDiagram, and stateDiagram input; inspect repository evidence when the diagram must reflect real code. Use when the user asks to visualize system architecture, infrastructure, cloud/security/network topology, technical workflows, API call sequences, request lifecycles, data pipelines, ETL/ELT, data lineage, state machines, or to convert/beautify Mermaid. Claude Code port of the Kiro/Codex `technical-diagrams` skill.
 license: MIT
 metadata:
-  version: "2.16"
+  version: "2.17"
   author: tt-a1i
   based_on: Cocoon-AI/architecture-diagram-generator (MIT, v1.0)
+  short-description: Author validated technical diagrams as standalone interactive HTML
 ---
 
-# Technical Diagrams
+# Technical Diagrams (Claude Code)
 
-Claude Code port of the Codex `technical-diagrams` skill. The diagram engine (schemas, renderers, CLI, tests, assets) is carried over verbatim; run its Node CLI and tests through the `Bash` tool.
+This is the Claude Code port of the Codex `technical-diagrams` skill. The diagram
+engine — the typed JSON schemas, the family renderers, the `node bin/technical-diagrams.mjs`
+CLI (`validate` / `deliver` / `visual-check` / `preview` / `import-mermaid` / `brands` /
+`guide` / `doctor` / `demo`), the authoring contract, and the viewer runtime — is
+agent-agnostic and carries over unchanged. Only the invocation and shell contract are
+Claude Code-specific:
+
+- Invoke this skill with the `/technical-diagrams` slash command.
+- Run every `node bin/technical-diagrams.mjs …` command with Claude Code's `Bash` tool, from
+  this skill's own directory (prefix each command with `cd "<directory holding this SKILL.md>" &&`). Node.js
+  18+ is required; no install step is needed inside the skill package.
+- The delivery, validation, and visual-review contracts below are hard gates: never report
+  a non-zero command as success, and never claim a visual inspection you did not perform.
 
 Create a self-contained, interactive HTML diagram from a small typed JSON specification. Static output is the default; enable motion only when the user asks for a demo or presentation.
+
+## Placement in workflow bundles
+
+When using this skill with an active `/discuss`, `/plan`, or `/execute` version 4 Markdown bundle, create `<canonical bundle root>/chart/` and keep all diagram assets for that bundle there. This includes the source JSON, delivered HTML, visual-check screenshots and receipts, and any requested exports. Use distinct names within `chart/` for multiple diagrams. Link the artifacts from the appropriate bundle record using paths relative to the bundle root, and record the deliver/validation evidence under that workflow's existing record contract. The bundle manifest lists Markdown record files only; do not add diagram assets to it. Keep the workflow's authorization and action-record requirements in force before creating these files. When no workflow bundle is active, use the user's requested output location or the normal standalone output path.
 
 ## Fast authoring path
 
@@ -100,7 +117,7 @@ Read `references/authoring-contract.md` only when you need field enums, spacing 
 
 ## Delivery
 
-Use `validate` during repair and `deliver` once for final acceptance. Delivery freezes the exact specification bytes into a private same-directory snapshot, renders and checks that snapshot, atomically commits the HTML, and reports SHA-256 plus byte counts for both specification and artifact.
+Use `validate` during repair and `deliver` once for final acceptance. Delivery freezes the exact specification bytes into a private same-directory snapshot, renders and checks that snapshot, atomically commits the HTML, and reports SHA-256 plus byte counts for both specification and artifact. This is deterministic artifact evidence; it does not exercise the Viewer in a browser.
 
 After delivery, collect bounded desktop evidence without modifying or rerendering the trusted HTML:
 
@@ -108,7 +125,9 @@ After delivery, collect bounded desktop evidence without modifying or rerenderin
 node bin/technical-diagrams.mjs visual-check <output.html> --json
 ```
 
-`visual-check` measures containment at 1440×900, 1600×1000, 1920×1080, and 2048×1320; captures light/dark screenshots at the smallest and largest sizes; and writes a relative-path contact sheet plus JSON sidecars beside the artifact. Its automated receipt always reports `visualReview: "pending"`: screenshots are evidence for inspection, never an automatic polish claim. Exit 0 means containment and captures passed, 1 means overflow or capture failure, and 2 means Chrome/Chromium was unavailable and the receipt is `skipped`. The command never changes the delivered HTML.
+`visual-check` collects automated browser evidence from the exact delivered HTML without modifying or rerendering it. Its machine-readable measurements and screenshots do not approve perceptual polish. Follow `references/delivery-contract.md` for the canonical receipt fields, coverage, sidecars, exit behavior, and supplementary manual-record requirements.
+
+Keep the three claims separate: `deliver` proves deterministic artifact checks, `visual-check` proves bounded behavior in a real browser, and perceptual visual review requires an actual human or image-capable reviewer. Report browser evidence and perceptual review independently. An unconstrained glance can support only perceptual review; use the canonical delivery contract when recording supplementary manual browser work or handling an environmental failure.
 
 Add `--open` only when the user wants an immediate local preview. For an active desktop authoring loop, the optional command is:
 
@@ -137,4 +156,4 @@ When shell access is unavailable, hand-place architecture SVG into `assets/templ
 
 ## Output
 
-Return the checked HTML path, diagram type, validation summary, specification/artifact receipt, and truthful visual-review status. Do not claim success for a non-zero command or claim visual inspection you did not perform.
+Return the checked HTML path, diagram type, validation summary, specification/artifact receipt, browser-evidence status, and truthful visual-review status. Do not claim success for a non-zero command or claim visual inspection you did not perform.

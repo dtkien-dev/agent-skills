@@ -16,11 +16,13 @@ Verify these basics:
 
 Reject an active or not-ready discussion tracker as an execution input. Do not silently finish its discussion, choose unresolved options, or manufacture a plan inside execute mode. In the same task, keep `/discuss` active and complete its `Direct Execute Handoff`; in a fresh task, tell the user to resume `/discuss` on that exact tracker before trying `/execute` again.
 
+For a same-session source-code handoff from discuss, verify its explicit execute-and-implement permission question, affirmative answer, and approved scope in the bundle. An initial request to migrate or implement, design selections, or readiness metadata alone does not satisfy discuss's approval gate. A recorded affirmative answer authorizes bounded implementation without redundant confirmation; preserve any explicit Git/external restrictions. Read-only adoption grants no implementation permission.
+
 For an accepted discussion tracker, preserve `Mode status: Exited`, set `Execute mode: Active`, apply the standard execute resume instruction, and use the tracker as the sole execution source of truth. Missing scheduling metadata remains subject to the sequential backward-compatibility rule below.
 
 Treat an explicit user request to execute the supplied record as execution approval even when its status is missing or still says `Draft`, `Ready`, or `Awaiting execution`. A request only to read, inspect, summarize, or adopt the record activates execute mode and its bookkeeping but does not authorize implementation.
 
-Ask for confirmation only when the record explicitly says not to implement, an unresolved choice materially changes the desired outcome, repository drift invalidates the approved goal or requires materially different scope, or two authoritative requirements cannot both be satisfied. Do not invent a materially different plan.
+Ask for confirmation only when the record explicitly says not to implement, an unresolved choice materially changes the desired outcome, repository drift invalidates the approved goal or requires materially different scope, or two authoritative requirements cannot both be satisfied. Route that question through the entrypoint's `Question Routing` via the `AskUserQuestion` tool. Do not invent a materially different plan. Apply the entrypoint's `Clarification and Direction Changes` and its `Question Contract` throughout execution and later follow-ups: unclear intended behavior requires clarification, and a material redirection requires the user to approve the presented revised plan before affected implementation. These questions are not redundant confirmation of the original plan.
 
 Treat `Depends on` as authoritative and any declared wave as a scheduling hint that must agree with it. Revalidate phase independence against the current repository and runtime before dispatch. An eligibility note never overrides overlapping files, shared mutable state, unstable contracts, or newly discovered dependencies.
 

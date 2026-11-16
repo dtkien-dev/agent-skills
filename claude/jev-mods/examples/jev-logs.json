@@ -1,0 +1,5 @@
+{
+  "logs": ["~/Library/Application Support/@storycapture/desktop/logs"],
+  "media": ["~/StoryCapture/*/exports"],
+  "maxFiles": 4
+}

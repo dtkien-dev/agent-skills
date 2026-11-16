@@ -1,21 +1,21 @@
 # Discovery Checklist
 
-Use this checklist to discover the project comprehensively before updating agent docs. Do not paste this checklist verbatim into `AGENTS.md`; convert findings into routing guidance.
+Use this checklist to discover the project comprehensively before updating agent docs. Do not paste this checklist verbatim into the routing doc; convert findings into routing guidance.
 
 ## Repository Shape
 
 - Detect repo root, monorepo workspaces, package roots, app roots, library roots, and generated/vendor directories to avoid.
-- Read top-level docs: `README*`, `CONTRIBUTING*`, `CLAUDE.md`, existing `AGENTS.md`, `docs/`, `.github/`, and project-specific planning docs.
+- Read top-level docs: `README*`, `CONTRIBUTING*`, root and nested `CLAUDE.md`/`AGENTS.md` plus every file they `@`-import, `docs/`, `.github/`, and project-specific planning docs.
 - Identify language ecosystems from manifests: `package.json`, `pnpm-workspace.yaml`, `yarn.lock`, `Cargo.toml`, `pyproject.toml`, `requirements*.txt`, `go.mod`, `pom.xml`, `build.gradle`, `Gemfile`, `composer.json`.
-- Identify the source-of-truth files agents should read for dependency, framework, runtime, and toolchain versions; do not copy those version numbers into agent docs.
+- Identify the source-of-truth files sessions should read for dependency, framework, runtime, and toolchain versions; do not copy those version numbers into agent docs.
 - Identify package boundaries and ownership conventions.
 
 ## AI Tooling Docs To Migrate
 
-- Check for agent/tool instructions: `CLAUDE.md`, `CLAUDE.local.md`, `.claude/rules/`, `.claude/skills/`, `.cursor/rules/`, `.cursorrules`, `.github/copilot-instructions.md`, `.devin/rules/`, `.windsurf/rules/`, `.windsurfrules`, `.clinerules`, `GEMINI.md`, `.gemini/`, `.codex/`, and `AGENTS.md`.
-- Treat these files as evidence, not authority. Migrate durable repo guidance, commands, paths, conventions, and gotchas; skip tool-specific syntax that does not apply to Claude Code.
-- Do not copy personal-only preferences, machine-local paths, secrets, or private account details into shared `AGENTS.md`.
-- If an existing tool config conflicts with the live repo, trust verified repo files and record uncertainty only when it helps future agents.
+- Check for agent/tool instructions: `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `.claude/rules/`, `.claude/skills/`, `.kiro/steering/`, `.cursor/rules/`, `.cursorrules`, `.github/copilot-instructions.md`, `.devin/rules/`, `.windsurf/rules/`, `.windsurfrules`, `.clinerules`, `GEMINI.md`, `.gemini/`, `.codex/`.
+- Treat these files as evidence, not authority. Migrate durable repo guidance, commands, paths, conventions, and gotchas into the resolved routing doc (or a nested `CLAUDE.md` for subtree-specific guidance); skip tool-specific syntax that does not apply to Claude Code (other agents' slash commands, hook/plugin config, steering front matter).
+- Do not copy personal-only preferences, machine-local paths, secrets, or private account details into shared `CLAUDE.md`/`AGENTS.md` files — a personal per-repo note belongs in `CLAUDE.local.md`, and a durable cross-repo personal preference belongs in `~/.claude/CLAUDE.md`, not in a checked-in doc.
+- If an existing tool config conflicts with the live repo, trust verified repo files and record uncertainty only when it helps future sessions.
 
 ## Entrypoints And Runtime
 
@@ -26,7 +26,7 @@ Use this checklist to discover the project comprehensively before updating agent
 ## Source Map
 
 - Map each major source directory to its purpose.
-- For each package/module, identify the first files an agent should read for changes in that area.
+- For each package/module, identify the first files a session should read for changes in that area.
 - Identify shared utilities, core domain models, dependency injection, state management, API clients, and cross-cutting middleware.
 - Mark generated code and files that should not be edited directly.
 
@@ -46,7 +46,7 @@ Use this checklist to discover the project comprehensively before updating agent
 
 - Record package-manager commands for install, dev, build, lint, format, typecheck, unit tests, integration tests, e2e tests, and focused test execution.
 - Identify test locations, fixture factories, mocks, snapshots, and test-data conventions.
-- Identify CI workflows and which local checks correspond to CI.
+- Identify CI workflows (including any `.github/workflows/*.yml`) and which local checks correspond to CI.
 
 ## Infrastructure And Operations
 
@@ -56,7 +56,7 @@ Use this checklist to discover the project comprehensively before updating agent
 
 ## Existing Docs Gap Review
 
-- Compare discovered areas with existing `AGENTS.md`.
+- Compare discovered areas with existing root and nested `CLAUDE.md`/`AGENTS.md` content.
 - Classify gaps as missing routing, stale path, stale-prone dependency/framework version claim, bloated generic advice, duplicated guidance, unclear source of truth, or docs that belong under `docs/agent/`.
 - Add missing routing for undocumented modules, packages, workflows, tests, configs, and operational surfaces.
 - Remove or correct stale paths only after verifying the current repo state.

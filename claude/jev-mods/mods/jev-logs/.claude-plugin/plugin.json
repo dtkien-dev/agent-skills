@@ -1,0 +1,1 @@
+{ "name": "jev-logs", "version": "0.1.1", "description": "triage_logs tool: newest app logs folded and ranked by Jev against the reported symptom, plus export probe; nudges the agent to it when the user says they just tested." }

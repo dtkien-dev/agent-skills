@@ -79,6 +79,29 @@ def with_repo_boundary(result: dict[str, object], repo_root: Path) -> dict[str, 
     return result
 
 
+def with_anchor_guard(
+    result: dict[str, object], session_anchor: str | None, requested_dir: str | None, repo_root: Path
+) -> dict[str, object]:
+    """Require confirmation unless the resolved directory is provably the session anchor."""
+    problems = []
+    if requested_dir is not None and not Path(requested_dir).expanduser().is_absolute():
+        problems.append(f"Relative directory {requested_dir!r} depends on the shell's current directory.")
+    if session_anchor is None:
+        problems.append("No --session-anchor was passed, so the directory cannot be checked against where the session was opened.")
+    elif not Path(session_anchor).expanduser().is_absolute():
+        problems.append(f"--session-anchor {session_anchor!r} is not an absolute path.")
+    else:
+        anchor = Path(session_anchor).expanduser().resolve()
+        result["session_anchor"] = str(anchor)
+        if repo_root != anchor and anchor / ".worktrees" not in repo_root.parents:
+            problems.append(f"Directory {repo_root} is not the session anchor {anchor}.")
+    if problems:
+        result["requires_confirmation"] = True
+        existing = [str(result["warning"])] if "warning" in result else []
+        result["warning"] = " ".join(existing + problems + ["Use the session anchor unless the user named this path or $kiro-execute passed it."])
+    return result
+
+
 def resolve_steering_target(repo_root: Path) -> dict[str, object]:
     steering_dir = repo_root / ".kiro" / "steering"
     existing = find_existing_routing_file(steering_dir)
@@ -116,11 +139,12 @@ def resolve_steering_target(repo_root: Path) -> dict[str, object]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("repo_root", nargs="?", default=os.getcwd(), help="Repository root to resolve steering docs for")
+    parser.add_argument("repo_root", nargs="?", help="Directory to resolve steering docs for when the user named it or $kiro-execute passed it; defaults to the session anchor")
+    parser.add_argument("--session-anchor", help="Absolute directory where the user opened the session")
     args = parser.parse_args()
 
-    repo_root = Path(args.repo_root).expanduser().resolve()
-    result = resolve_steering_target(repo_root)
+    repo_root = Path(args.repo_root or args.session_anchor or os.getcwd()).expanduser().resolve()
+    result = with_anchor_guard(resolve_steering_target(repo_root), args.session_anchor, args.repo_root, repo_root)
     result["repo_root"] = str(repo_root)
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0

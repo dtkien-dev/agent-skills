@@ -1,3 +1,0 @@
-# Default settings for the independent Codex CLI worker.
-model = "gpt-5.6-luna"
-model_reasoning_effort = "xhigh"

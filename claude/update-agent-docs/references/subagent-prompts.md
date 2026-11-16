@@ -1,11 +1,11 @@
 # Parallel Subagent Prompts
 
-Spawn subagents in parallel when tooling is available and the current session policy permits delegation. Give each agent a distinct read-only discovery assignment unless you intentionally split doc edits into disjoint files.
+Launch subagents in parallel with the `Agent` tool (`subagent_type` `Explore` for read-only discovery, `general-purpose` when an assignment needs broader tooling), issuing every call in one message, when the discovery genuinely fans out and session policy permits delegation. Give each agent a distinct read-only discovery assignment unless you intentionally split doc edits into disjoint files. Wait for their results — do not poll them or duplicate the discovery yourself while they run. Their reports reach only you; relay what matters to the user.
 
-Tell all subagents:
+Tell all subagents, in the task text:
 
 ```text
-You are not alone in the codebase. Do not revert or overwrite changes made by others. Return concise findings with exact repo-relative paths and suggested agent-doc routing. Do not edit files unless explicitly assigned a write scope.
+You are not alone in the codebase. Do not revert or overwrite changes made by others. Return concise findings with exact repo-relative paths and suggested CLAUDE.md/AGENTS.md routing. Do not edit files unless explicitly assigned a write scope.
 ```
 
 ## Recommended Discovery Agents
@@ -13,13 +13,13 @@ You are not alone in the codebase. Do not revert or overwrite changes made by ot
 ### Architecture And Module Map
 
 ```text
-Explore the repository architecture for agent documentation. Identify major apps/packages/modules, their purpose, key entrypoints, first files to read for each area, generated/vendor folders to avoid, and any monorepo/package boundaries. Return concise bullets with exact repo-relative paths.
+Explore the repository architecture for Claude Code agent documentation. Identify major apps/packages/modules, their purpose, key entrypoints, first files to read for each area, generated/vendor folders to avoid, and any monorepo/package boundaries. Return concise bullets with exact repo-relative paths.
 ```
 
 ### Workflows And Tests
 
 ```text
-Explore development workflows for agent documentation. Identify install/dev/build/lint/typecheck/test commands, focused test patterns, CI workflow mapping, codegen, migrations, and verification commands. Use manifests and existing docs as evidence. Return concise bullets with exact repo-relative paths.
+Explore development workflows for Claude Code agent documentation. Identify install/dev/build/lint/typecheck/test commands, focused test patterns, CI workflow mapping, codegen, migrations, and verification commands. Use manifests and existing docs as evidence. Return concise bullets with exact repo-relative paths.
 ```
 
 ### Frontend Or Product Surface
@@ -37,13 +37,13 @@ If this repo has backend/API/data code, map route/controllers, services, domain 
 ### Infra, Config, And Operations
 
 ```text
-Map infrastructure and operations surfaces: env config, Docker, deployment, IaC, CI/CD, release scripts, observability, runtime configuration, and runbooks. Return what future agents should read before touching each area, with exact repo-relative paths.
+Map infrastructure and operations surfaces: env config, Docker, deployment, IaC, CI/CD, release scripts, observability, runtime configuration, and runbooks. Return what future Claude Code sessions should read before touching each area, with exact repo-relative paths.
 ```
 
 ### Existing Docs Gap Review
 
 ```text
-Read the existing agent docs and compare them against the live repo structure and other AI-tooling instructions such as CLAUDE.md, .cursor/rules, copilot-instructions.md, Devin/Windsurf/Cline rules, GEMINI.md, and .codex config when present. Identify stale paths, missing modules/workflows, missing docs/agent opportunities, duplicated guidance, bloated generic advice, unclear source of truth, and durable guidance worth migrating. Return high-signal fixes with exact repo-relative paths.
+Read the existing root and nested CLAUDE.md/AGENTS.md files and their @path imports (if any) and compare them against the live repo structure and other AI-tooling instructions such as .kiro/steering, .cursor/rules, copilot-instructions.md, Devin/Windsurf/Cline rules, and GEMINI.md when present. Identify stale paths, missing modules/workflows, missing docs/agent opportunities, duplicated guidance, bloated generic advice, unclear source of truth, and durable guidance worth migrating into the routing doc. Return high-signal fixes with exact repo-relative paths.
 ```
 
 ## Synthesis Rules

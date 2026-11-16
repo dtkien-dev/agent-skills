@@ -4,7 +4,7 @@ Use this workflow only when the user authorized edits through a simplify, refact
 
 ## Edit Ledger
 
-Before editing, create an internal ledger for every `VERIFIED` proposal:
+Before editing, create an internal ledger for every `VERIFIED` proposal and every `NEEDS_DECISION` proposal resolved under the `kiro-execute` rule in `SKILL.md`:
 
 ```json
 {

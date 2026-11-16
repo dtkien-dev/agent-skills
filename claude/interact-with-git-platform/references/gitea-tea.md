@@ -1,5 +1,7 @@
 # Gitea CLI (`tea`)
 
+> `tea` is archived; its successor is `gt` (gitea-cli, <https://gitea.com/gitea/cli>). Prefer [gitea-gt.md](gitea-gt.md) when `gt` is installed and use this reference only when falling back to `tea`.
+
 Read this reference only for Gitea operations through `tea`. Client and server capabilities can differ across installations, so discover the client surface from local help and verify server behavior with read-only requests. Use the official Tea project page at <https://about.gitea.com/products/tea/> and the maintained source at <https://gitea.com/gitea/tea> when an advertised capability needs clarification. Version output is diagnostic metadata, not a compatibility gate.
 
 ## Resolve login, instance, and repository context
@@ -16,6 +18,7 @@ Read this reference only for Gitea operations through `tea`. Client and server c
 - Before creating a Tea pull request, use the selectors advertised by local help to verify the repository, login or remote, head, and base. For a fork, use the supported head form and confirm the source branch exists remotely.
 - Tea may implement draft pull requests by applying a WIP-style title convention. Verify the resulting title and draft state on the server rather than assuming native draft semantics.
 - Inspect high-level issue and pull-create help for a description file or standard-input mode. If only a description string is available, preserve multiline Markdown with a shell-native multiline argument or use the API's advertised file/stdin payload mode with reviewed JSON.
+- On Windows, prefer a UTF-8 file without a BOM, or a `\uXXXX`-escaped API payload, over a shell-native multiline argument: a `cmd.exe` or PowerShell 5.1 path converts non-ASCII characters to `?`. See [windows-unicode.md](windows-unicode.md) before composing the payload.
 - Treat assignees, labels, milestones, deadlines, maintainer edits, and referenced versions as distinct changes. Use only those requested and verify that names resolve on the selected instance.
 - Re-read an issue or pull request by numeric index after create, edit, comment, close, reopen, review, or merge. Do not confuse an issue/PR index with a repository or database ID.
 - `tea pulls merge` can perform the merge directly without a confirmation flag. Resolve the repository, pull index, mergeability, checks, approvals, and merge style before invoking it.

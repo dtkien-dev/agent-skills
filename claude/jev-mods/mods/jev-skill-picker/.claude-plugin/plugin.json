@@ -1,0 +1,1 @@
+{ "name": "jev-skill-picker", "version": "0.3.1", "description": "Asks Jev which skill fits each prompt and tells Claude.", "types": "./types/index.d.ts" }

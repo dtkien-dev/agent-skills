@@ -1,0 +1,9 @@
+# Settings for the independent kiro-cli worker.
+# The worker always runs on Kiro's Auto model; the launcher rejects any other
+# value. Auto reports no reasoning-effort support, so no effort is passed.
+model = "auto"
+# Tools trusted without confirmation in the non-interactive worker. Any other
+# tool, including subagent delegation, is denied and must be reported.
+trusted_tools = ["fs_read", "fs_write", "execute_bash"]
+# Hard wall-clock limit; the launcher terminates the worker after it.
+timeout_minutes = 240

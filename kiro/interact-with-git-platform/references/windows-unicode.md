@@ -1,12 +1,12 @@
-# Non-ASCII text on Windows (`gh`, `glab`, `tea`)
+# Non-ASCII text on Windows (`gh`, `glab`, `gt`, `tea`)
 
 Read this reference whenever the `shell` tool runs on Windows and a payload contains
 non-ASCII characters: Vietnamese, other diacritics, CJK, emoji, or typographic
 punctuation. It applies to pull/merge request titles and bodies, issue titles and
 bodies, comments, review bodies, inline review comments, release notes, commit
-messages consumed by `--fill`, and JSON sent through `gh api` / `glab api` / `tea`.
+messages consumed by `--fill`, and JSON sent through `gh api` / `glab api` / `gt api` / `tea`.
 
-`gh`, `glab`, and `tea` are Go programs: they read files and standard input as raw
+`gh`, `glab`, `gt`, and `tea` are Go programs: they read files and standard input as raw
 bytes and pass them through unchanged. Corruption therefore never originates inside
 the client. It happens in the shell before the bytes reach the client, or in the
 console after the bytes leave it. Diagnose and fix it on those two boundaries.
@@ -43,7 +43,7 @@ console after the bytes leave it. Diagnose and fix it on those two boundaries.
 Write the payload to a UTF-8 file with no BOM, then pass it with the leaf command's
 file option (for example `gh pr create --body-file <path>`, `gh pr comment
 --body-file <path>`, `gh issue create --body-file <path>`, or the equivalent the
-local `--help` advertises for `glab` and `tea`). This bypasses both console code
+local `--help` advertises for `glab`, `gt`, and `tea`). This bypasses both console code
 pages and pipeline encoding, and it is the only route that behaves identically in
 `cmd.exe`, PowerShell 5.1, PowerShell 7, and Git Bash.
 
@@ -116,7 +116,7 @@ history back. Inspect the resolved title and body before submitting a filled PR/
 
 1. Fetch the stored value into a file instead of reading it off the screen, for
    example `gh pr view <id> --repo <repo> --json title,body --jq .body` redirected to a
-   file, or the equivalent `glab`/`tea` view or API call.
+   file, or the equivalent `glab`/`gt`/`tea` view or API call.
 2. Decode that file explicitly as UTF-8 and compare it to the body file that was sent.
    Compare after Unicode NFC normalization: Vietnamese text can be precomposed (NFC)
    or decomposed (NFD), and a normalization difference is a false alarm, not corruption.

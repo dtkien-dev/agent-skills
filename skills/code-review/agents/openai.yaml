@@ -1,0 +1,7 @@
+interface:
+  display_name: "Code Review"
+  short_description: "Recall-focused code review workflow"
+  default_prompt: "Use $code-review to review this diff for runtime correctness bugs."
+
+policy:
+  allow_implicit_invocation: true

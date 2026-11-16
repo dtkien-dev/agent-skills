@@ -6,8 +6,9 @@ Read this reference completely before creating, updating, approving, or handing 
 
 Use a version 4 Markdown bundle. Never create a single plan file and never ask about storage.
 
-- With no destination, create `./plans/YYYY-MM-DD-no<N>-<slug>/` relative to the working directory captured at entry (Kiro's `[PROJECT]` active project directory for a dashboard session).
-- Treat an explicit directory or its `index.md` as a bundle destination. Reject other file destinations.
+- At entry, before any directory change, capture the `session anchor` as an absolute path: the directory where the user opened the session: Kiro's `[PROJECT]` active project directory for a dashboard session, the opened workspace folder in Kiro IDE, or the launch directory in Kiro CLI. If that location cannot be determined, ask for it; this is not a storage-choice question. The shell's current directory, a Git root, and a repository nested under the anchor never replace the anchor, even when the anchor is not a Git repository.
+- With no destination, create `./plans/YYYY-MM-DD-no<N>-<slug>/` relative to the session anchor. Never place the bundle in a repository found under the anchor.
+- Treat a directory or its `index.md` as a bundle destination only when the user explicitly names it. A repository doc or a path you chose yourself is not a destination, even when you passed it to this skill. Reject other file destinations.
 - Use lowercase ASCII slugs. Number new bundles independently within `./plans/` for each calendar date: inspect sibling directory names matching that date's `YYYY-MM-DD-no<N>-*` form, take the greatest positive integer `N`, and use `N + 1`; start at `no1` when none match. Ignore legacy names and malformed or non-positive sequence values, and never reuse a missing lower number.
 - Reserve the selected directory with an atomic create (`write` tool's `create` against a not-yet-existing path). If it already exists because another writer won the race, recompute from the current siblings and retry with the next sequence number. The sequence belongs only to the containing `plans/` directory and is independent of the sequence under `discussion/`.
 - Create missing ancestors automatically, reject Git metadata locations and escaping symlinks, then freeze the canonical bundle root.
@@ -45,7 +46,7 @@ Plan mode: <Active | Exited>
 Execution readiness: <Not ready | Ready>
 Execute mode: <Inactive | Ready | Active | Exited>
 Resume instruction: <mode-appropriate instruction containing the canonical bundle root and tracker ID>
-Workspace: <working directory>
+Workspace: <session anchor>
 Repository: <root, branch, commit>
 Active action: <ID and status, or None>
 
@@ -67,7 +68,7 @@ Next safe action: <one exact action>
 - Current work:
 - Blocking decision or dependency:
 - Next safe action:
-- Deferred work:
+- Deferred work (only items the user explicitly excluded or postponed):
 - Revalidation required:
 
 <!-- workflow-manifest:start -->
@@ -89,7 +90,7 @@ The manifest begins with `index.md`; every entry is a unique relative `.md` path
 - `decisions.md`: accepted/rejected decisions, assumptions, unknowns, and option-bearing open questions.
 - `plan.md`: overall strategy, authoritative phase dependency table, derived waves, integration gates, and links to phase files. For a simple non-phased plan, it may also contain the one linear checklist.
 - `phases/P<NN>-<slug>.md`: one self-contained phase each.
-- `verification.md`: phase-local, wave integration, regression, final end-to-end checks, expected results, skipped checks, and residual risks.
+- `verification.md`: phase-local, wave integration, regression, final end-to-end checks, expected results, skipped checks, and residual risks. Always end it with the final-check item `[ ] kiro-simplify pass on the complete current-session change scope` for execute's required simplify pass.
 - `evidence.md`: discussion source link, planning evidence, approval, amendments, action markers, commit records, execution decisions, handoff notes, re-entry, and exit.
 
 ## Phase File Contract
@@ -128,6 +129,8 @@ Produces: <downstream contract>
 
 ## Approval and Execute Handoff
 
+Obtain any missing user choices through the surface's interactive mechanism under the entrypoint's `Question and Open-Issue Contract`; the saved Markdown option list is the record format, never a substitute for asking interactively. Request plan approval through that same contract, and reuse explicit approval already given for the current plan instead of asking again.
+
 Approval requires a decision-complete bundle: concrete goal and scope, verified baseline, preservation criteria, accepted decisions, no blocking questions, complete phase dependencies and ownership, implementation logic, verification, integration gates, and rollback.
 
 After explicit approval, update the same bundle:
@@ -153,4 +156,4 @@ Set the profile to `Durable` unless already `Audited`, keep the current plan Req
 
 ## Repository Ignore Rule
 
-When inside a Git worktree, idempotently ignore the containing plans directory with one root-anchored trailing-slash rule, normally `/plans/`. Preserve existing `.gitignore` content and index state. If ignore maintenance fails, retain the bundle and report the limitation.
+When inside a Git worktree, idempotently ignore the containing plans directory with one root-anchored trailing-slash rule, normally `/plans/`. Preserve existing `.gitignore` content and index state. If ignore maintenance fails, retain the bundle and report the limitation. Decide this from the bundle's location only: when the session anchor is outside every Git worktree, make no ignore edit, including in repositories nested under the anchor.

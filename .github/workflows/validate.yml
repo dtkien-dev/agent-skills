@@ -1,0 +1,47 @@
+name: Validate skills
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install PyYAML==6.0.2
+      - name: Validate skill metadata and local links
+        shell: python
+        run: |
+          from pathlib import Path
+          import re
+          import yaml
+          root = Path('skills').resolve()
+          skills = sorted(root.glob('*/SKILL.md'))
+          assert skills, 'No skills found'
+          for entry in skills:
+              text = entry.read_text()
+              match = re.match(r'\A---\r?\n(.*?)\r?\n---(?:\r?\n|$)', text, re.S)
+              assert match, f'{entry}: missing frontmatter'
+              meta = yaml.safe_load(match.group(1))
+              assert isinstance(meta, dict), f'{entry}: invalid metadata'
+              name = meta.get('name', '')
+              assert isinstance(name, str) and re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', name), entry
+              assert len(name) <= 64 and name == entry.parent.name, entry
+              desc = meta.get('description')
+              assert isinstance(desc, str) and 0 < len(desc.strip()) <= 1024, entry
+              assert (entry.parent / 'LICENSE').is_file(), f'{entry}: missing license'
+              ui = entry.parent / 'agents/openai.yaml'
+              if ui.exists():
+                  assert isinstance(yaml.safe_load(ui.read_text()), dict), ui
+              for md in entry.parent.rglob('*.md'):
+                  for link in re.findall(r'\[[^\]]*\]\(([^)]+)\)', md.read_text()):
+                      if '://' in link or link.startswith('#'):
+                          continue
+                      target = (md.parent / link.split('#')[0]).resolve()
+                      assert target.is_relative_to(entry.parent), f'{md}: link escapes skill: {link}'
+                      assert target.exists(), f'{md}: broken link: {link}'
+              print(f'Valid: {name}')

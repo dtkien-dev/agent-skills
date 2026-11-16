@@ -4,7 +4,7 @@ Read this reference completely before creating, explicitly continuing, persistin
 
 ## Bundle Requirement
 
-Use a version 4 Markdown bundle, never a single tracker file. Resolve every relative destination against the working directory captured at skill entry (Kiro's `[PROJECT]` active project directory for a dashboard session) and never ask a storage-choice question.
+Use a version 4 Markdown bundle, never a single tracker file. At entry, before any directory change, capture the `session anchor` as an absolute path: the directory where the user opened the session: Kiro's `[PROJECT]` active project directory for a dashboard session, the opened workspace folder in Kiro IDE, or the launch directory in Kiro CLI. If that location cannot be determined, ask for it; this is not a storage-choice question. The shell's current directory, a Git root, and a repository nested under the anchor never replace the anchor, even when the anchor is not a Git repository. Resolve every relative destination against the session anchor, never place a new bundle in a repository found under the anchor, and never ask a storage-choice question. A repository doc or a path you chose yourself does not change the destination, even when you passed it to this skill.
 
 - On every new `$discuss` invocation, create `./discussion/YYYY-MM-DD-no<N>-<slug>/` by default, including when the request supplies, links, or mentions an existing bundle.
 - Adopt and update an existing directory or its `index.md` only when the user explicitly asks to continue, resume, or update that specific bundle. A supplied bundle without that continuation instruction is read-only source context for the newly created bundle and must not be modified. Other file paths are invalid record destinations.
@@ -45,7 +45,7 @@ Mode status: <Active | Awaiting decision | Paused | Exited>
 Execution readiness: <Not ready | Ready>
 Execute mode: <Inactive | Ready | Active | Exited>
 Resume instruction: Invoke $discuss on <canonical bundle root> (tracker <tracker ID>), read index.md and the manifest files required by the current state, and continue this exact bundle before substantive work.
-Workspace: <captured working directory>
+Workspace: <session anchor>
 Repository: <root, branch, commit>
 Mutation boundary: <current boundary>
 Active action: <ID and status, or None>
@@ -100,18 +100,20 @@ If two bundles claim the same tracker ID or the lineage is ambiguous, preserve b
 
 ## Transition Gate
 
-When discussion is settled, persist the state and ask the user to choose (via `ask_question` on a dashboard session ending the turn now, or the numbered fallback plus a trailing `[OPTIONS: ...]` line otherwise):
+When discussion is settled and the user has not already chosen a transition, persist the state and ask the user to choose through the surface's interactive mechanism under `Question Style` — `ask_question` on a Kiro Crew dashboard session (ending the turn in the same step), the blocking `AskUserQuestion` card in Kiro IDE or Kiro CLI, or a trailing `[OPTIONS: ...]` line where neither exists. The following numbered choices are record content, not a chat substitute for the interactive question:
 
 1. `$plan` — close this bundle and create a separate plan bundle linked back to it.
 2. `$execute` — make this same bundle execution-ready and let execute adopt it.
 
 For `$plan`, set `Mode status: Exited`, record the transition in `evidence.md`, verify the complete saved update, and hand off to `$plan`. `$plan` creates a distinct bundle under its own saving rules.
 
+For a source-code implementation handoff, first complete `Source-Code Approval and Execute Handoff` in `references/actions.md`. Record the presented proposal and the user's affirmative response to the explicit execute-and-implement permission question in `decisions.md` and `evidence.md`. Initial implementation wording or architecture selections alone never satisfy this gate. A declined, dismissed, or unanswered question leaves discuss active; no source mutation is allowed. A read-only execute adoption does not grant implementation permission.
+
 For direct `$execute`, require concrete goal/scope/requirements/constraints, no blocking question, verified baseline and preservation criteria, an executable plan, verification, and initialized evidence/handoff state. Add:
 
 - `plan.md` with the execution strategy, dependency graph, waves, and links to phase files.
 - One self-contained `phases/P<NN>-<slug>.md` for each declared phase.
-- `verification.md` with phase, integration, regression, and final checks.
+- `verification.md` with phase, integration, regression, and final checks. Always end it with the final-check item `[ ] kiro-simplify pass on the complete current-session change scope` for execute's required simplify pass.
 
 Then atomically persist in the bundle:
 
@@ -123,7 +125,7 @@ Execute mode: Ready
 Resume instruction: Invoke $execute on <canonical bundle root> (tracker <tracker ID>), read index.md and every manifest file, keep this exact bundle as the execution source of truth, and continue updating it until explicit exit.
 ```
 
-Set the profile to `Durable` unless already `Audited`, keep the current discuss Required references until the handoff is durable, and update and verify the checkpoint and evidence log. Then follow execute's `Active-Session Handoff` intake on the same bundle, replacing Required references in a coordinated execute update. Do not ask for execution confirmation again when the user already requested this transition.
+Set the profile to `Durable` unless already `Audited`, keep the current discuss Required references until the handoff is durable, and update and verify the checkpoint and evidence log. Then follow execute's `Active-Session Handoff` intake on the same bundle, replacing Required references in a coordinated execute update. Do not ask for execution confirmation again after the user affirmatively answered the combined execute-and-implement permission question. Preserve that bounded authorization and any explicit Git/external restrictions in execute intake. A transition requested only for read-only adoption does not authorize implementation.
 
 ## Authority and Evidence
 
@@ -133,4 +135,4 @@ Use stable decision and question IDs. Preserve superseded history without leavin
 
 ## Repository Ignore Rule
 
-When the bundle is inside a Git worktree, idempotently add one root-anchored trailing-slash rule for the bundle's containing tracker directory, normally `/discussion/`. Preserve existing `.gitignore` content and ordering, never alter the index, and verify the bundle is ignored. If the directory contains unrelated untracked files, warn that they are also ignored. If ignore maintenance fails, retain the selected bundle and report the limitation.
+Decide this from the bundle's location only: when the session anchor is outside every Git worktree, make no ignore edit, including in repositories nested under the anchor. When the bundle is inside a Git worktree, idempotently add one root-anchored trailing-slash rule for the bundle's containing tracker directory, normally `/discussion/`. Preserve existing `.gitignore` content and ordering, never alter the index, and verify the bundle is ignored. If the directory contains unrelated untracked files, warn that they are also ignored. If ignore maintenance fails, retain the selected bundle and report the limitation.

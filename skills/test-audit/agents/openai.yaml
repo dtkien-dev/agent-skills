@@ -1,0 +1,4 @@
+interface:
+  display_name: "Test Audit"
+  short_description: "Write valuable tests and audit coverage safely"
+  default_prompt: "Use $test-audit to evaluate tests in the requested scope and preserve meaningful contract coverage."

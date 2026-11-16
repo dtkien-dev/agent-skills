@@ -3,25 +3,29 @@
 # sync-claude-skill.sh — sync the Claude Code skills under claude/ in this
 # repository into ~/.claude/skills/<name>/.
 #
-# Source of truth: <repo>/claude/<name>/   (this repository)
-# Destination:     ~/.claude/skills/<name>/
+# Source of truth: <repo>/claude/<name>/ and the portable <repo>/skills/<name>/
+#                   (this repository; claude/ wins when both hold the same name)
+# Destination:      ~/.claude/skills/<name>/
 #
-# This mirrors the same one-way, source-wins sync pattern used by
-# scripts/sync-skills.sh for the top-level Codex skills, but targets Claude
-# Code's personal skills directory instead of ~/.codex/skills. The ported
-# skills keep their original names, so each one installs as /<name> in Claude
-# Code and overwrites any same-named personal skill already there.
+# The sync is one-way and source-wins: repository files overwrite their
+# destination copies, while destination-only files are left untouched. The
+# mode-guard hooks under claude/mode-guard/ are not a skill; install them with
+# claude/mode-guard/install.sh.
+#
+# Syncing interactive-test also adds an allow rule for its key-listing script
+# to ~/.claude/settings.json (override with CLAUDE_SETTINGS_FILE), backing up
+# an existing file to settings.json.bak first.
 #
 # Usage:
-#   ./scripts/sync-claude-skill.sh              # sync every skill under claude/
-#   ./scripts/sync-claude-skill.sh discuss plan # sync only the named skill(s)
+#   ./scripts/sync-claude-skill.sh              # sync every skill under claude/ and skills/
+#   ./scripts/sync-claude-skill.sh discuss plan  # sync only the named skill(s)
 #
 # Requires: rsync
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd)"
-src_root="$repo_root/claude"
+src_roots=("$repo_root/claude" "$repo_root/skills")
 dest_root="${CLAUDE_SKILLS_DEST:-$HOME/.claude/skills}"
 
 if ! command -v rsync >/dev/null 2>&1; then
@@ -29,29 +33,49 @@ if ! command -v rsync >/dev/null 2>&1; then
   exit 1
 fi
 
-if [ ! -d "$src_root" ]; then
-  echo "error: source directory not found: $src_root" >&2
-  exit 1
-fi
-
-# Discover every skill: a direct child of claude/ containing a SKILL.md.
-available_skills=()
-for dir in "$src_root"/*/; do
-  name="$(basename "$dir")"
-  if [ -f "${dir}SKILL.md" ]; then
-    available_skills+=("$name")
+for root in "${src_roots[@]}"; do
+  if [ ! -d "$root" ]; then
+    echo "error: source directory not found: $root" >&2
+    exit 1
   fi
 done
 
+is_available() {
+  local target="$1" s
+  for s in ${available_skills[@]+"${available_skills[@]}"}; do
+    [ "$s" = "$target" ] && return 0
+  done
+  return 1
+}
+
+# Discover every skill: a direct child of claude/ or skills/ containing a
+# SKILL.md. Roots are scanned in order, so a claude/<name> skill wins over a
+# portable skills/<name> skill of the same name. Parallel arrays keep the
+# script compatible with the Bash 3.2 that ships with macOS.
+available_skills=()
+available_srcs=()
+for root in "${src_roots[@]}"; do
+  for dir in "$root"/*/; do
+    name="$(basename "$dir")"
+    if [ -f "${dir}SKILL.md" ] && ! is_available "$name"; then
+      available_skills+=("$name")
+      available_srcs+=("${dir%/}")
+    fi
+  done
+done
+
 if [ "${#available_skills[@]}" -eq 0 ]; then
-  echo "error: no skill directories with a SKILL.md found under $src_root" >&2
+  echo "error: no skill directories with a SKILL.md found under ${src_roots[*]}" >&2
   exit 1
 fi
 
-is_available() {
-  local target="$1"
-  for s in "${available_skills[@]}"; do
-    [ "$s" = "$target" ] && return 0
+src_for() {
+  local target="$1" i
+  for i in "${!available_skills[@]}"; do
+    if [ "${available_skills[$i]}" = "$target" ]; then
+      echo "${available_srcs[$i]}"
+      return 0
+    fi
   done
   return 1
 }
@@ -77,24 +101,67 @@ else
   fi
 fi
 
+is_selected() {
+  local target="$1" s
+  for s in "${selected_skills[@]}"; do
+    [ "$s" = "$target" ] && return 0
+  done
+  return 1
+}
+
 mkdir -p "$dest_root"
 
-echo "Syncing ${#selected_skills[@]} skill(s) from $src_root to $dest_root"
+echo "Syncing ${#selected_skills[@]} skill(s) from ${src_roots[*]} to $dest_root"
 
 for name in "${selected_skills[@]}"; do
-  src="$src_root/$name/"
+  src="$(src_for "$name")/"
   dest="$dest_root/$name/"
   mkdir -p "$dest"
-  echo "  - $name"
+  echo "  - $name (${src#"$repo_root"/})"
+  # A bundled CLI build left from older sources would otherwise keep running; drop it so the skill rebuilds.
+  if [ -d "${dest}cli/target" ]; then rm -rf "${dest}cli/target"; fi
   rsync -a \
     --exclude '.git' \
     --exclude '.serena' \
     --exclude '.DS_Store' \
     --exclude '__pycache__' \
     --exclude '*.pyc' \
-    --exclude 'node_modules' \
     "$src" "$dest"
 done
+
+# interactive-test lists secret key names through a bundled script; allow that
+# exact command in the user settings so auto mode does not block it.
+if is_selected interactive-test; then
+  settings="${CLAUDE_SETTINGS_FILE:-$HOME/.claude/settings.json}"
+  rule="Bash(python3 $(cd "$dest_root" && pwd)/interactive-test/scripts/list_secret_keys.py:*)"
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "warning: python3 not found; add this allow rule to $settings yourself: $rule" >&2
+  else
+    python3 - "$settings" "$rule" <<'PY'
+import json, os, shutil, sys
+path, rule = sys.argv[1], sys.argv[2]
+data = {}
+if os.path.exists(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except ValueError:
+        sys.exit(f"warning: not valid JSON, left unchanged: {path}")
+allow = data.setdefault("permissions", {}).setdefault("allow", [])
+if rule in allow:
+    print(f"Permission already present in {path}")
+    sys.exit(0)
+if os.path.exists(path):
+    shutil.copy2(path, path + ".bak")
+allow.append(rule)
+os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=2, ensure_ascii=False)
+    f.write("\n")
+print(f"Added permission to {path}: {rule}")
+PY
+  fi
+fi
 
 echo "Done. Verifying no drift for the synced skill(s)..."
 
@@ -109,8 +176,7 @@ for name in "${selected_skills[@]}"; do
       -x '.DS_Store' \
       -x '__pycache__' \
       -x '*.pyc' \
-      -x 'node_modules' \
-      "$src_root/$name" "$dest_root/$name" >"$diff_tmp" 2>&1; then
+      "$(src_for "$name")" "$dest_root/$name" >"$diff_tmp" 2>&1; then
     echo "warning: drift detected for '$name':" >&2
     cat "$diff_tmp" >&2
     drift_found=1

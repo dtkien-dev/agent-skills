@@ -1,0 +1,1 @@
+{ "name": "jev-next", "version": "0.1.0", "description": "After each agent turn, Jev picks the likely next prompts (offered options, commit/push/restart habits) and shows them as buttons above the prompt.", "types": "./types/index.d.ts" }

@@ -28,6 +28,6 @@ Treat `Depends on` as the source of truth and `Wave` as a derived scheduling aid
 
 Before closing a record write, verify that the phase ID, filename, dependency list, wave, eligibility, owned scope, and output agree between `plan.md` and the phase file. A declared phase without a file, an unlisted phase file, duplicate phase ID, missing dependency, or dependency cycle blocks approval.
 
-Eligibility means the executing agent may delegate the phase to a separate subagent; it is not a requirement to do so. Runtime capacity, current repository state, newly discovered coupling, or delegation overhead may justify serial execution. The main executing agent remains responsible for plan progress, shared resources, integration, conflict resolution, and cross-phase verification.
+Eligibility means the executing agent may delegate the phase to a separate subagent via Claude Code's `Agent` tool; it is not a requirement to do so. Runtime capacity, current repository state, newly discovered coupling, or delegation overhead may justify serial execution. The main executing agent remains responsible for plan progress, shared resources, integration, conflict resolution, and cross-phase verification.
 
-While using `/plan`, document this execution structure but do not spawn subagents to implement production work.
+While using `/plan`, document this execution structure but do not spawn subagents to implement production work — that happens under `/execute`.

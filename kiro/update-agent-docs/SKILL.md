@@ -22,12 +22,14 @@ Keep a top-level steering file as the token-efficient routing index. Put longer 
 ## Required Workflow
 
 1. **Resolve the writable steering target.**
-   - Run the bundled resolver next to this `SKILL.md`: `python3 <skill-dir>/scripts/resolve_agent_docs_target.py <repo-root>`.
-   - The resolver's primary target is `.kiro/steering/00-project-guide.md` (created if missing) inside `<repo-root>/.kiro/steering/`. Kiro auto-loads every `.md` file under `.kiro/steering/` for a session whose `[PROJECT]` is inside that repo, so which exact filename holds the routing index matters less than that it lives under `.kiro/steering/` and is not shadowed by a more specific file.
+   - Capture the `session anchor` as an absolute path before any directory change: the directory where the user opened the session: Kiro's `[PROJECT]` active project directory for a dashboard session, the opened workspace folder in Kiro IDE, or the launch directory in Kiro CLI. If that location cannot be determined, ask for it. When `$kiro-execute` invokes this skill, use the target path it passes.
+   - Run the bundled resolver next to this `SKILL.md`: `python3 <skill-dir>/scripts/resolve_agent_docs_target.py --session-anchor <session-anchor>`, always with the absolute anchor. Add a directory as the positional argument only when the user named it or `$kiro-execute` passed it.
+   - Stay at the session anchor. A bare "root" or "root directory" in the request means the anchor. Do not rerun the resolver from, change into, or write to a Git root or nested repository, including when the anchor is not a Git repository or a nested repository already has its own docs; read those docs as input only. Create `.kiro/steering/` and `docs/agent/` at the anchor and write paths in them relative to the anchor. Only a target path the user explicitly names, or the path `$kiro-execute` passes, overrides this. Apply this to one-line rule additions as well as full refreshes. An existing doc does not move the target: if a doc at the anchor says guidance belongs elsewhere, keep the anchor target, update that instruction in the same change, and mention it once. The same applies to a target you chose before loading this skill.
+   - The resolver's primary target is `.kiro/steering/00-project-guide.md` (created if missing) inside `<session-anchor>/.kiro/steering/`. Kiro auto-loads every `.md` file under `.kiro/steering/` for a session whose `[PROJECT]` is inside that repo, so which exact filename holds the routing index matters less than that it lives under `.kiro/steering/` and is not shadowed by a more specific file.
    - If the repo already has a routing-shaped steering file (e.g. any file under `.kiro/steering/` whose content matches the `## Start Here` / `## Task Routing` shape below), treat that file as the resolved target instead of creating a second one.
    - If `AGENTS.md` or `CLAUDE.md` exists at the repo root, treat it as durable migration input (see step 2) but do not edit it as the primary target — Kiro sessions do not read it automatically. Mention its existence to the user once; do not silently leave two competing routing docs.
    - If no `.kiro/steering/` directory exists, create it and the initial routing file.
-   - `result.requires_confirmation` from the resolver means the resolved target is outside the repository (rare for the steering path, but preserved for parity with the Codex resolver and for any custom `--target` override); get explicit user confirmation before editing in that case.
+   - `result.requires_confirmation` from the resolver means the resolved target is outside the repository (rare for the steering path, but preserved for parity with the Codex resolver and for any custom `--target` override), or that the resolved directory is not provably the anchor (relative path, missing `--session-anchor`, or a different directory outside `<anchor>/.worktrees/`); get explicit user confirmation before editing in that case. A path the user named or `$kiro-execute` passed already has that confirmation for its directory check. Otherwise rerun with the anchor instead of confirming your own choice.
 
 2. **Read existing instructions before changing them.**
    - Read every file already under `.kiro/steering/`, plus any root `AGENTS.md`/`CLAUDE.md` and other AI-tool configs (see `discovery-checklist.md`).
@@ -69,6 +71,7 @@ Keep a top-level steering file as the token-efficient routing index. Put longer 
    - If scripts or generated docs were changed, run the relevant validation or smoke check.
 
 8. **Ask about commit and push.**
+   - If the session anchor is outside every Git worktree, skip this step and report that the docs are unversioned.
    - After verification, ask whether the user wants to commit and push to `origin` — via `ask_question` on a dashboard session (ending the turn) or a trailing `[OPTIONS: Commit and push | Just leave the changes]` otherwise.
    - If the user agrees, follow [commit-push-policy.md](references/commit-push-policy.md).
    - Do not add `Co-Worker`, `Co-Authored-By`, or similar attribution trailers to the commit message, per this agent's own git conventions.

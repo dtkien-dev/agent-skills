@@ -1,6 +1,6 @@
 ---
 name: kiro-interact-with-git-platform
-description: Work with GitHub, GitLab, and Gitea through their official command-line clients (`gh`, `glab`, and `tea`), including authentication, host and repository selection, issues, pull or merge requests, reviews, releases, CI, and API fallbacks. Also covers sending non-ASCII text such as Vietnamese through these CLIs on Windows shells, where code-page conversion turns diacritics into `?`. Use when Kiro must inspect, configure, troubleshoot, or safely mutate a Git platform through these CLIs. Do not use for local-only `git` operations or unrelated hosting providers. Kiro port of the Codex `interact-with-git-platform` skill.
+description: Work with GitHub, GitLab, and Gitea through their official command-line clients (`gh`, `glab`, and `gt` with the archived `tea` as a fallback), including authentication, host and repository selection, issues, pull or merge requests, reviews, releases, CI, and API fallbacks. Also covers sending non-ASCII text such as Vietnamese through these CLIs on Windows shells, where code-page conversion turns diacritics into `?`. Use when Kiro must inspect, configure, troubleshoot, or safely mutate a Git platform through these CLIs. Do not use for local-only `git` operations or unrelated hosting providers. Kiro port of the Codex `interact-with-git-platform` skill.
 ---
 
 # Interact with Git platforms (Kiro / Kiro Crew)
@@ -10,7 +10,7 @@ below apply unchanged to Kiro. Run every command with the `shell` tool.
 
 ## Stay within scope
 
-- Use `gh` for GitHub, `glab` for GitLab, and `tea` for Gitea. Do not translate flags between them or substitute a different client without the user's approval.
+- Use `gh` for GitHub, `glab` for GitLab, and `gt` (gitea-cli) for Gitea, falling back to the archived `tea` only when `gt` is unavailable, the user asks for `tea`, or the instance is too old for `gt`. Do not translate flags between them or substitute a different client without the user's approval.
 - Use ordinary `git` for local history, branches, commits, remotes, fetches, and pushes unless the requested platform operation genuinely needs the platform CLI. Follow this agent's own git-safety rules: no bare `git push`, no push to protected branches (main/mainline/master) without explicit permission, feature-branch pushes must name the branch explicitly.
 - Do not install, upgrade, authenticate, log out, change a default account, register a credential helper, or alter CLI configuration merely because a requested operation cannot run. Explain the condition and obtain authorization for the additional change.
 - Prefer a high-level CLI command. Use the client's authenticated API command only when the high-level command lacks the needed capability or cannot preserve the required payload, and keep the request within the original scope.
@@ -23,7 +23,8 @@ below apply unchanged to Kiro. Run every command with the `shell` tool.
 4. Read exactly the provider reference needed for the task:
    - GitHub and `gh`: [references/github-gh.md](references/github-gh.md)
    - GitLab and `glab`: [references/gitlab-glab.md](references/gitlab-glab.md)
-   - Gitea and `tea`: [references/gitea-tea.md](references/gitea-tea.md)
+   - Gitea and `gt`: [references/gitea-gt.md](references/gitea-gt.md)
+   - Gitea and `tea`: [references/gitea-tea.md](references/gitea-tea.md) (archived legacy client; read only when falling back to `tea`)
 5. For a deliberate cross-platform operation, read each participating provider reference and keep every source and destination explicit.
 6. When the `shell` tool runs on Windows and any payload contains non-ASCII characters, read [references/windows-unicode.md](references/windows-unicode.md) in addition to the provider reference, before composing the payload.
 
@@ -65,7 +66,7 @@ When the target set or effect was not already exact, perform a read-only preflig
 - Pass user-controlled values as native argument values, never through `eval` or a generated shell command string — use proper quoting/escaping when the `shell` tool must interpolate a user-provided value, per this agent's own command-injection guardrail.
 - For multiline Markdown, use a documented file or standard-input flag. If the leaf command offers neither, use a shell-native multiline string with real newline characters or an API request body from a reviewed file; never encode intended line breaks as literal `\n` text, per this agent's learned correction on PR/MR bodies.
 - After creating or updating a pull or merge request, read its body back and verify that headings, lists, links, and paragraphs retained real line breaks. On Windows, verify the characters as well as the layout: read the stored value into a file and decode it as UTF-8 rather than judging it from console output.
-- Treat text encoding as part of the payload, not as terminal cosmetics. `gh`, `glab`, and `tea` pass file and standard-input bytes through unchanged, so a corrupted body was destroyed by the shell before the client saw it, or is being misrendered by the console after the client wrote it. See [references/windows-unicode.md](references/windows-unicode.md).
+- Treat text encoding as part of the payload, not as terminal cosmetics. `gh`, `glab`, `gt`, and `tea` pass file and standard-input bytes through unchanged, so a corrupted body was destroyed by the shell before the client saw it, or is being misrendered by the console after the client wrote it. See [references/windows-unicode.md](references/windows-unicode.md).
 - Use JSON or another documented structured format for machine processing. Check the command's exit status before parsing; do not interpret partial output as success.
 - Avoid debug or verbose HTTP modes when they may disclose authorization headers or sensitive payloads.
 

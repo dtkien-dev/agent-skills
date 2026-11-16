@@ -8,8 +8,8 @@ Read this reference completely before creating or revising a plan, establishing 
 2. Restate the user's goal in concrete terms and persist it to the draft.
 3. Gather only the missing information that materially changes the plan. Keep questions concise and follow the mandatory `Question and Open-Issue Contract`; do not ask for details that can be discovered safely from the workspace.
 4. Inspect enough context to remove guesswork:
-   - Relevant repository instructions and local conventions
-   - Existing files, exports, callers, routes, schemas, tests, configs, logs, or docs
+   - Relevant repository instructions (`CLAUDE.md`, and `AGENTS.md` where the repository uses it) and local conventions
+   - Existing files, exports, callers, routes, schemas, tests, configs, logs, or docs — use the Grep and Glob tools (or an `Explore` subagent) for symbol and pattern discovery rather than broad `find`/recursive `grep` from the home directory
    - Current constraints from the user and active environment
 5. Establish an existing-behavior and regression-safety baseline before proposing changes to an existing mechanism:
    - Record the current behavior and the evidence supporting it; distinguish verified facts, user-reported behavior, inferences, and unknowns
@@ -17,13 +17,14 @@ Read this reference completely before creating or revising a plan, establishing 
    - Trace affected callers, consumers, integrations, data flows, and other downstream touchpoints
    - Identify the existing tests, checks, logs, screenshots, or manual reproduction that demonstrate the baseline; run only safe read-only checks and record any checks that could not be run
    - Separate intentional behavior changes from regressions and make material evidence gaps explicit before planning potentially breaking work
+   - For a genuinely wide sweep that would flood this session's context, delegate to an `Explore` or `general-purpose` subagent through the `Agent` tool and fold the distilled result back into `context.md`
 6. Propose a plan with clear scope:
    - What will change
    - What will not change
    - Main files, modules, services, UI surfaces, data flows, or external systems touched
-   - Phase dependencies, execution waves, and bounded subagent candidates when the work benefits from phases
+   - Phase dependencies, execution waves, and bounded `Agent` subagent candidates when the work benefits from phases
    - Risks, assumptions, and open questions
    - Preservation acceptance criteria, regression checks, and verification strategy
    - Rollback or recovery for material behavior changes
-7. Ask the user through `AskUserQuestion` to approve or revise the plan, including its dependency and delegation structure when present. Present approval, targeted revision, broader rework, and pause/cancel as applicable options. Approval is required before changing the existing draft record to its final execute-ready status.
+7. Before requesting approval, verify scope coverage: every item in the requested scope — including every ticket, Sub-task, or execution item carried from a discuss handoff — has its own phase or plan task, and an item blocked by an external dependency still gets a complete phase with an explicit blocking gate, the assumption it is planned on, and what changes if that assumption fails. Choosing which item to execute first sets execution order only; it never narrows planning scope. Move an item to `Deferred work` or out of scope only when the user explicitly excludes it, and record that decision. Never present a plan that covers part of the requested scope as approvable for execute handoff; the approved bundle must let another session execute the whole scope without further planning. Then ask the user to approve or revise the plan, including its dependency and delegation structure when present. Present approval, targeted revision, broader rework, and pause/cancel as applicable options, routed through the `AskUserQuestion` tool under `Question and Open-Issue Contract`. Approval is required before changing the existing draft record to its final execute-ready status.
 8. After approval, finalize the same exact bundle as the approved handoff. Do not create a replacement bundle or implement it in the same `/plan` flow unless the user explicitly requests execution after saving.

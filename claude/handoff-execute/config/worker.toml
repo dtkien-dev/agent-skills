@@ -1,0 +1,8 @@
+# Default settings for the independent Claude Code CLI worker.
+model = "sonnet"
+model_reasoning_effort = "high"
+# Permission mode for the non-interactive worker. Tools that need approval
+# under this mode are denied, and the worker must stop and report them.
+permission_mode = "acceptEdits"
+# Hard wall-clock limit; the launcher terminates the worker after it.
+timeout_minutes = 240

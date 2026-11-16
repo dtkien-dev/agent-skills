@@ -3,17 +3,17 @@
 # sync-kiro-skill.sh — sync the Kiro-native skills under kiro/ in this
 # repository into ~/.kiro/crew/skills/kiro-skill/<name>/.
 #
-# Source of truth: <repo>/kiro/<name>/           (this repository)
+# Source of truth: <repo>/kiro/<name>/ and the portable <repo>/skills/<name>/
+#                   (this repository; kiro/ wins when both hold the same name)
 # Destination:      ~/.kiro/crew/skills/kiro-skill/<name>/
 #
-# This mirrors the same one-way, source-wins sync pattern used by
-# scripts/sync-skills.sh for the top-level Codex skills, but targets Kiro's
-# own skills directory instead of ~/.codex/skills. It never touches
-# ~/.kiro/crew/skills/imported/codex/, which is KiroCrew's own mirror of the
-# original Codex skills these were ported from.
+# The sync is one-way and source-wins: repository files overwrite their
+# destination copies, while destination-only files are left untouched. It
+# never touches ~/.kiro/crew/skills/imported/codex/, which is KiroCrew's own
+# mirror of imported Codex skills.
 #
 # Usage:
-#   ./scripts/sync-kiro-skill.sh              # sync every skill under kiro/
+#   ./scripts/sync-kiro-skill.sh              # sync every skill under kiro/ and skills/
 #   ./scripts/sync-kiro-skill.sh discuss plan  # sync only the named skill(s)
 #
 # Requires: rsync
@@ -21,7 +21,7 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd)"
-src_root="$repo_root/kiro"
+src_roots=("$repo_root/kiro" "$repo_root/skills")
 dest_root="${KIRO_SKILLS_DEST:-$HOME/.kiro/crew/skills/kiro-skill}"
 
 if ! command -v rsync >/dev/null 2>&1; then
@@ -29,29 +29,49 @@ if ! command -v rsync >/dev/null 2>&1; then
   exit 1
 fi
 
-if [ ! -d "$src_root" ]; then
-  echo "error: source directory not found: $src_root" >&2
-  exit 1
-fi
-
-# Discover every skill: a direct child of kiro/ containing a SKILL.md.
-available_skills=()
-for dir in "$src_root"/*/; do
-  name="$(basename "$dir")"
-  if [ -f "${dir}SKILL.md" ]; then
-    available_skills+=("$name")
+for root in "${src_roots[@]}"; do
+  if [ ! -d "$root" ]; then
+    echo "error: source directory not found: $root" >&2
+    exit 1
   fi
 done
 
+is_available() {
+  local target="$1" s
+  for s in ${available_skills[@]+"${available_skills[@]}"}; do
+    [ "$s" = "$target" ] && return 0
+  done
+  return 1
+}
+
+# Discover every skill: a direct child of kiro/ or skills/ containing a
+# SKILL.md. Roots are scanned in order, so a kiro/<name> skill wins over a
+# portable skills/<name> skill of the same name. Parallel arrays keep the
+# script compatible with the Bash 3.2 that ships with macOS.
+available_skills=()
+available_srcs=()
+for root in "${src_roots[@]}"; do
+  for dir in "$root"/*/; do
+    name="$(basename "$dir")"
+    if [ -f "${dir}SKILL.md" ] && ! is_available "$name"; then
+      available_skills+=("$name")
+      available_srcs+=("${dir%/}")
+    fi
+  done
+done
+
 if [ "${#available_skills[@]}" -eq 0 ]; then
-  echo "error: no skill directories with a SKILL.md found under $src_root" >&2
+  echo "error: no skill directories with a SKILL.md found under ${src_roots[*]}" >&2
   exit 1
 fi
 
-is_available() {
-  local target="$1"
-  for s in "${available_skills[@]}"; do
-    [ "$s" = "$target" ] && return 0
+src_for() {
+  local target="$1" i
+  for i in "${!available_skills[@]}"; do
+    if [ "${available_skills[$i]}" = "$target" ]; then
+      echo "${available_srcs[$i]}"
+      return 0
+    fi
   done
   return 1
 }
@@ -79,13 +99,15 @@ fi
 
 mkdir -p "$dest_root"
 
-echo "Syncing ${#selected_skills[@]} skill(s) from $src_root to $dest_root"
+echo "Syncing ${#selected_skills[@]} skill(s) from ${src_roots[*]} to $dest_root"
 
 for name in "${selected_skills[@]}"; do
-  src="$src_root/$name/"
+  src="$(src_for "$name")/"
   dest="$dest_root/$name/"
   mkdir -p "$dest"
-  echo "  - $name"
+  echo "  - $name (${src#"$repo_root"/})"
+  # A bundled CLI build left from older sources would otherwise keep running; drop it so the skill rebuilds.
+  if [ -d "${dest}cli/target" ]; then rm -rf "${dest}cli/target"; fi
   rsync -a \
     --exclude '.git' \
     --exclude '.serena' \
@@ -108,7 +130,7 @@ for name in "${selected_skills[@]}"; do
       -x '.DS_Store' \
       -x '__pycache__' \
       -x '*.pyc' \
-      "$src_root/$name" "$dest_root/$name" >"$diff_tmp" 2>&1; then
+      "$(src_for "$name")" "$dest_root/$name" >"$diff_tmp" 2>&1; then
     echo "warning: drift detected for '$name':" >&2
     cat "$diff_tmp" >&2
     drift_found=1

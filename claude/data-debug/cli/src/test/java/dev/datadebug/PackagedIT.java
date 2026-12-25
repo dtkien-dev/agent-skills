@@ -67,7 +67,7 @@ class PackagedIT {
             assertNotNull(jar.getEntry("com/fasterxml/jackson/databind/ObjectMapper.class"));
             assertNotNull(jar.getEntry("META-INF/dependency-notices/mongodb/LICENSE"));
             assertNotNull(jar.getEntry("META-INF/dependency-notices/mongodb-modern/LICENSE"));
-            assertNotNull(jar.getEntry("META-INF/dependency-notices/jackson-databind-2.20.1-jar/META-INF/LICENSE"));
+            assertNotNull(jar.getEntry("META-INF/dependency-notices/jackson-databind-2.21.10-jar/META-INF/LICENSE"));
         }
     }
     @Test void packagedJarExecutesBothMongoProfilesFromDifferentCwd() throws Exception {

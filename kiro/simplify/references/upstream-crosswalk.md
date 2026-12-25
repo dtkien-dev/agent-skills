@@ -2,7 +2,7 @@
 
 Maintenance-only provenance for comparing this Kiro `kiro-simplify` skill with the Codex `simplify` skill it was ported from. Do not load it during ordinary simplification work.
 
-Source: `/Users/locvotuan/git/codex-skills/simplify/` (Codex skill), itself derived from an extracted Claude Code simplify prompt per its own `references/upstream-crosswalk.md`. Local Kiro instructions intentionally win where the runtime differs.
+Source: `/Users/kiendoantrung/git/codex-skills/simplify/` (Codex skill), itself derived from an extracted Claude Code simplify prompt per its own `references/upstream-crosswalk.md`. Local Kiro instructions intentionally win where the runtime differs.
 
 | Codex behavior | Kiro authority | Status or intentional difference |
 | --- | --- | --- |

@@ -71,7 +71,7 @@ class KafkaTest {
     @Test void clientPropertiesNeverJoinAGroupOrCommit() throws Exception {
         Options o=options();Kafka k=new Kafka(o,NoSql.target(o,fields()));
         Properties c=k.consumerProperties();
-        assertFalse(c.containsKey("group.id"));assertEquals("false",c.get("enable.auto.commit"));assertEquals("read_committed",c.get("isolation.level"));
+        assertFalse(c.containsKey("group.id"));assertEquals("",c.get("metric.reporters"));assertEquals("false",c.get("enable.auto.commit"));assertEquals("read_committed",c.get("isolation.level"));
         assertEquals("SASL_SSL",c.get("security.protocol"));assertEquals("SCRAM-SHA-512",c.get("sasl.mechanism"));assertEquals("https",c.get("ssl.endpoint.identification.algorithm"));
         assertTrue(c.get("sasl.jaas.config").toString().contains("password=\"SEN\\\"TINEL\""));
         o.tls="relaxed";assertEquals(Kafka.RelaxedEngineFactory.class.getName(),new Kafka(o,NoSql.target(o,fields())).common().get("ssl.engine.factory.class"));

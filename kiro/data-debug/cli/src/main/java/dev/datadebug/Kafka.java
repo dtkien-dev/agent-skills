@@ -226,7 +226,7 @@ final class Kafka implements NoSql.Session {
         int ms=o.timeout*1000;
         p.put("request.timeout.ms",""+ms);p.put("default.api.timeout.ms",""+ms);
         p.put("socket.connection.setup.timeout.ms",""+ms);p.put("socket.connection.setup.timeout.max.ms",""+ms);
-        p.put("auto.include.jmx.reporter","false");
+        p.put("metric.reporters","");
         boolean tls=!o.tls.equals("plaintext"), sasl=o.auth.equals("password");
         p.put("security.protocol",(sasl?"SASL_":"")+(tls?"SSL":"PLAINTEXT"));
         if(tls && o.tls.equals("relaxed")) {

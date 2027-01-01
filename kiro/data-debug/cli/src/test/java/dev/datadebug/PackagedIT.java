@@ -29,7 +29,7 @@ class PackagedIT {
         for(String[] args:new String[][]{{},{"--help"},{"--version"}}) assertEquals(0,jar(args).status());
         Run drivers=jar("--drivers"); assertEquals(0,drivers.status()); assertEquals("",drivers.err());
         for(String driver:List.of("org.postgresql.Driver","oracle.jdbc.OracleDriver","com.mysql.cj.jdbc.Driver","com.microsoft.sqlserver.jdbc.SQLServerDriver")) assertTrue(drivers.out().contains(driver));
-        assertTrue(drivers.out().contains("legacy"));assertTrue(drivers.out().contains("4.7.2"));assertTrue(drivers.out().contains("modern"));assertTrue(drivers.out().contains("5.13.0"));assertTrue(drivers.out().contains("\"kafka\":\"3.9.2\""));
+        assertTrue(drivers.out().contains("legacy"));assertTrue(drivers.out().contains("4.7.2"));assertTrue(drivers.out().contains("modern"));assertTrue(drivers.out().contains("5.13.0"));assertTrue(drivers.out().contains("\"kafka\":\"4.2.2\""));
         Files.writeString(cwd.resolve(".env.db"), "HOST=localhost\nDATABASE=sample\nUSER=user\nPASSWORD=SENTINEL\n");
         Run keys=jar("--list-keys");assertEquals(0,keys.status());assertEquals("{\"keys\":[\"DATABASE\",\"HOST\",\"PASSWORD\",\"USER\"],\"duplicateKeys\":[]}\n",keys.out());
         Run config=jar("--check-config","--engine","postgresql","--host-key","HOST","--database-key","DATABASE","--user-key","USER","--password-key","PASSWORD");
